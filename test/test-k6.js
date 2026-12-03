@@ -680,7 +680,19 @@ const vul = (sheet, rijNr, waarden) => waarden.forEach((w, i) => sheet.zet(rijNr
   omgeving.onEdit({ range: sheets.Klas.getRange(2, 7) });   // ander tabblad: niets
   check("controles-tekst", omgeving.controlesTekst_({ totaal: 2, af: 2 }) === "ja" && omgeving.controlesTekst_({ totaal: 2, af: 1 }) === "nee: 1 van 2 afgevinkt");
 
-  console.log("\n15. Toets TJZ1: enkel voor SKW, los van Odette Lunettes");
+  console.log("\n15. Toets TJZ1: dicht tot de vakexpert ze openzet, los van Odette Lunettes");
+  // Eerst dicht (standaard), dan zet de vakexpert TJZ1 open voor SKW.
+  const domD = await start(APP);
+  domD.window.document.getElementById("vestiging-select").value = "SKW";
+  domD.window.document.getElementById("vestiging-select").dispatchEvent(new domD.window.Event("change"));
+  await wacht(80);
+  check("standaard staat TJZ1 dicht, ook voor SKW", !domD.window.document.querySelector('[data-page-cat="TJZ1"]'));
+  const beheerT = JSON.parse(omgeving.doGet({ parameter: { sleutel: "TEST", vestiging: "SKW", actie: "beheer", expertcode: "codeSKW" } }).tekst);
+  check("Beheer krijgt de instelling toetsen (leeg)", beheerT.ok && beheerT.instellingen.toetsen === "", beheerT.instellingen);
+  const openT = JSON.parse(omgeving.doPost({ postData: { contents: JSON.stringify({
+    sleutel: "TEST", vestiging: "SKW", actie: "beheerBewaren", expertcode: "codeSKW", instellingen: { toetsen: "TJZ1" },
+  }) } }).tekst);
+  check("Beheer zet TJZ1 open voor SKW", openT.ok && sheets["Instellingen SKW"].rijen.some((r) => r[0] === "toetsen" && r[1] === "TJZ1"), openT);
   const domS = await start(APP);
   const wS = domS.window, dS = wS.document;
   dS.getElementById("vestiging-select").value = "SKW";
@@ -732,7 +744,7 @@ const vul = (sheet, rijNr, waarden) => waarden.forEach((w, i) => sheet.zet(rijNr
   dL.getElementById("vestiging-select").value = "LEU";
   dL.getElementById("vestiging-select").dispatchEvent(new domL.window.Event("change"));
   await wacht(60);
-  check("LEU ziet TJZ1 niet", !dL.querySelector('[data-page-cat="TJZ1"]'));
+  check("LEU ziet TJZ1 niet (enkel open voor SKW)", !dL.querySelector('[data-page-cat="TJZ1"]'));
 
   console.log("\n" + (fouten ? fouten + " FOUT(EN)" : "Alles in orde."));
   process.exit(fouten ? 1 : 0);

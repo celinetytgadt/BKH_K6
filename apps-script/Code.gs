@@ -193,6 +193,8 @@ var INSTELLINGEN_UITLEG = [
     "Link naar de digitale cursus. Staat als knop Cursus bovenaan in de app, op elk tabblad."],
   ["handleidingUrl", "",
     "Link naar de handleiding voor de leerlingen. Staat als knop Handleiding bovenaan. Leeg = die knop verdwijnt."],
+  ["toetsen", "",
+    "De toetsen die nu openstaan voor de leerlingen van deze school, gescheiden door een komma (bv. TJZ1). Leeg = geen toets zichtbaar. Zet ze open of dicht in het tabblad Beheer van de app."],
 ];
 
 // Kolomnummers in Inzendingen (1-gebaseerd), zodat de rest leesbaar blijft.
@@ -1704,6 +1706,7 @@ function publiekeInstellingen_(inst) {
     mededeling: inst.mededeling || "",
     cursusUrl: inst.cursusUrl || "",
     handleidingUrl: inst.handleidingUrl || "",
+    toetsen: inst.toetsen || "",
   };
 }
 
