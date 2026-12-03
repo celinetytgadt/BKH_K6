@@ -2111,3 +2111,32 @@ table.redeneerschema tr.rij-auto.rij-onvolledig td { background: #eceef2; box-sh
 #layout.op-beheer #tpanel-heropen { display: none !important; }
 #layout.op-beheer #pagina-inhoud { max-width: none; }
 #layout.op-beheer .paneel { overflow-x: auto; }
+
+/* ---------- Toetsen (js/data-toets.js) ---------- */
+/* Een toets staat los van het dossier: geen T-rekeningen ernaast. */
+#layout.op-toets #tpanel,
+#layout.op-toets #tpanel-heropen { display: none !important; }
+.toets-uitleg {
+  margin: 0 0 16px 0;
+  padding: 12px 16px;
+  border-left: 5px solid var(--kleur-primair);
+  background: #e9eaf7;
+  border-radius: 4px;
+}
+.toets-groep {
+  font-size: 18px;
+  margin: 22px 0 8px 0;
+  color: var(--kleur-primair);
+}
+.toets-document {
+  display: block;
+  margin-top: 14px;
+  max-width: 820px;
+  cursor: zoom-in;
+}
+.toets-document img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--kleur-rand);
+  border-radius: 4px;
+}
