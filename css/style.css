@@ -2140,3 +2140,4 @@ table.redeneerschema tr.rij-auto.rij-onvolledig td { background: #eceef2; box-sh
   border: 1px solid var(--kleur-rand);
   border-radius: 4px;
 }
+.beheer-melding.fout { color: #a61e1e; }
