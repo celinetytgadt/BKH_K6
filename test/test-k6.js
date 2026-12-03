@@ -680,6 +680,60 @@ const vul = (sheet, rijNr, waarden) => waarden.forEach((w, i) => sheet.zet(rijNr
   omgeving.onEdit({ range: sheets.Klas.getRange(2, 7) });   // ander tabblad: niets
   check("controles-tekst", omgeving.controlesTekst_({ totaal: 2, af: 2 }) === "ja" && omgeving.controlesTekst_({ totaal: 2, af: 1 }) === "nee: 1 van 2 afgevinkt");
 
+  console.log("\n15. Toets TJZ1: enkel voor SKW, los van Odette Lunettes");
+  const domS = await start(APP);
+  const wS = domS.window, dS = wS.document;
+  dS.getElementById("vestiging-select").value = "SKW";
+  dS.getElementById("vestiging-select").dispatchEvent(new wS.Event("change"));
+  await wacht(60);
+  dS.getElementById("leerling-select").value = "Mila";
+  dS.getElementById("leerling-code").value = codeMila;
+  dS.getElementById("btn-aanmelden").click();
+  await wacht(150);
+  const navT = () => dS.querySelector('.nav-categorie-link[data-page-cat="TJZ1"]');
+  check("Mila (SKW) ziet TJZ1 onderaan, boven Voor vakexperten", !!navT() &&
+    [...dS.querySelectorAll(".nav-categorie")].map((n) => n.textContent).join("|").indexOf("TJZ1") >
+      [...dS.querySelectorAll(".nav-categorie")].map((n) => n.textContent).join("|").indexOf("Afsluiten"));
+  const voortgangVoor = dS.getElementById("voortgang-tekst").textContent;
+  navT().click();
+  await wacht(30);
+  check("acht blokken met elk hun document", dS.querySelectorAll('.opdracht-blok[id^="blok-TJZ1-"]').length === 8 &&
+    dS.querySelectorAll('.toets-document img[src^="documenten/tjz1/TJZ1-"]').length === 8);
+  check("tussenkopjes Aankopen en Verkopen", [...dS.querySelectorAll(".toets-groep")].map((h) => h.textContent).join(",") === "Aankopen,Verkopen");
+  check("geen T-rekeningen naast de toets", dS.getElementById("layout").classList.contains("op-toets"));
+  const relT = dS.querySelector('select.relatie-select[data-scope="TJZ1-05"]');
+  check("grijze lijn op 440000 met de leveranciers van de toets", !!relT && [...relT.options].some((o) => o.value === "Winkelbouw Peeters nv") &&
+    ![...relT.options].some((o) => o.value === "Hoya Lens Belgium NV"));
+  const stT = JSON.parse(JSON.stringify(wS.APP.getState()));
+  stT.boekingen["TJZ1-08"] = { geboekt: true, rows: [
+    { bedrag: "18.087", rekening: "400000", dc: "C", relatie: "Boetiek Lumen bv" }, { bedrag: "300", rekening: "657000", dc: "D", relatie: "" }] };
+  wS.APP.setState(stT, "Mila");
+  wS.APP.saveState();
+  wS.APP.renderAlles();
+  const auto8 = wS.APP.getState().boekingen["TJZ1-08"].rows.filter((r) => r.auto)[0];
+  check("bank: grijze lijn 550000 = 17.787 debet", auto8 && auto8.rekening === "550000" && auto8.dc === "D" && /17\.?787/.test(auto8.bedrag), auto8);
+  check("de toets telt niet mee in de voortgang", dS.getElementById("voortgang-tekst").textContent === voortgangVoor);
+  check("en staat niet in de T-rekeningen", !/TJZ1/.test(dS.getElementById("tpanel").textContent));
+  dS.getElementById("btn-indienen").click();
+  await wacht(40);
+  venster = dS.querySelector(".koppeling-overlay");
+  check("TJZ1 staat in het indienvenster", [...venster.querySelectorAll("[data-cat]")].some((x) => x.dataset.cat === "TJZ1"));
+  const voorT = inzS.getLastRow();
+  [...venster.querySelectorAll("[data-cat]")].filter((x) => x.dataset.cat === "TJZ1").forEach((v) => { v.checked = true; v.dispatchEvent(new wS.Event("change")); });
+  venster.querySelector("#btn-indienen-bevestig").click();
+  await wacht(60);
+  const jaT = dS.querySelector('[data-role="bevestig-ja"]');
+  if (jaT) { jaT.click(); await wacht(150); }
+  const nieuwT = inzS.rijen.slice(voorT);
+  check("ingediend in Inzendingen SKW met categorie TJZ1", nieuwT.some((r) => r[2] === "TJZ1" && r[3] === "TJZ1-08"), nieuwT.map((r) => r.slice(1, 4)));
+  // Een andere school ziet de toets niet.
+  const domL = await start(APP);
+  const dL = domL.window.document;
+  dL.getElementById("vestiging-select").value = "LEU";
+  dL.getElementById("vestiging-select").dispatchEvent(new domL.window.Event("change"));
+  await wacht(60);
+  check("LEU ziet TJZ1 niet", !dL.querySelector('[data-page-cat="TJZ1"]'));
+
   console.log("\n" + (fouten ? fouten + " FOUT(EN)" : "Alles in orde."));
   process.exit(fouten ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

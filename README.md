@@ -93,3 +93,21 @@ staat de app op `https://celinetytgadt.github.io/BKH_K6/`.
 
 > GitHub Pages van een privérepo vraagt een betalend GitHub-abonnement. De
 > gepubliceerde site is hoe dan ook publiek, ook als de repo privé is.
+
+## Toetsen onderaan het menu (TJZ1)
+
+`js/data-toets.js` zet toetsen onderaan het menu, net boven *Voor vakexperten*.
+Nu: **TJZ1**, acht stukken van MetWear bv (april 2026), één per soort, met de
+documenten in `documenten/tjz1/`. Een toets:
+
+- is enkel zichtbaar voor de scholen in `vestigingen` (nu enkel `SKW`); andere
+  scholen zien ze niet in het menu en niet in het indienvenster;
+- staat los van het dossier: niet in de T-rekeningen, de saldibalans, Klanten &
+  leveranciers of de voortgangsbalk (naast een toets staan geen T-rekeningen);
+- heeft een eigen lijst klanten en leveranciers;
+- wordt als eigen categorie ingediend (`TJZ1`) en krijgt gewone feedback.
+  Plak de sleutel van de toets onder het tabblad Sleutel van de vestiging voor
+  een automatisch voorstel van beoordeling.
+
+De sleutel en het script dat de documenten maakt, staan bewust niet in deze
+publieke repo.

@@ -114,6 +114,14 @@
   function taakCategorieen() {
     var lijst = (typeof CATEGORIE_VOLGORDE !== "undefined" ? CATEGORIE_VOLGORDE : []).slice();
     lijst.push(SAMEN);
+    // Toetsen (js/data-toets.js) voor deze school krijgen ook een taak.
+    if (typeof TOETSEN !== "undefined" && Array.isArray(TOETSEN)) {
+      TOETSEN.forEach(function (t) {
+        var voorDezeSchool = !t.vestigingen || !t.vestigingen.length ||
+          t.vestigingen.some(function (v) { return String(v).toUpperCase() === String(school).toUpperCase(); });
+        if (voorDezeSchool) lijst.push(t.naam);
+      });
+    }
     model.taken.forEach(function (t) {
       if (lijst.indexOf(t.categorie) === -1) lijst.push(t.categorie);
     });
