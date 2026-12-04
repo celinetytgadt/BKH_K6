@@ -703,9 +703,10 @@ const vul = (sheet, rijNr, waarden) => waarden.forEach((w, i) => sheet.zet(rijNr
   dS.getElementById("btn-aanmelden").click();
   await wacht(150);
   const navT = () => dS.querySelector('.nav-categorie-link[data-page-cat="TJZ1"]');
-  check("Mila (SKW) ziet TJZ1 onderaan, boven Voor vakexperten", !!navT() &&
-    [...dS.querySelectorAll(".nav-categorie")].map((n) => n.textContent).join("|").indexOf("TJZ1") >
-      [...dS.querySelectorAll(".nav-categorie")].map((n) => n.textContent).join("|").indexOf("Afsluiten"));
+  const koppenT = [...dS.querySelectorAll(".nav-categorie")].map((n) => (n.querySelector("span") || n).textContent.trim());
+  check("toetsmodus: Mila (SKW) ziet enkel de toets en Voor vakexperten", !!navT() && koppenT.join("|") === "Toets|TJZ1|Voor vakexperten", koppenT);
+  check("toetsmodus: geen Start of saldibalans", !dS.querySelector('.nav-top-item[data-page-type="start"]') && !dS.querySelector('.nav-top-item[data-page-type="saldibalans"]'));
+  check("toetsmodus: de app opent op de toets", navT().classList.contains("actief") && dS.body.classList.contains("toets-modus"));
   const voortgangVoor = dS.getElementById("voortgang-tekst").textContent;
   navT().click();
   await wacht(30);
@@ -730,7 +731,8 @@ const vul = (sheet, rijNr, waarden) => waarden.forEach((w, i) => sheet.zet(rijNr
   dS.getElementById("btn-indienen").click();
   await wacht(40);
   venster = dS.querySelector(".koppeling-overlay");
-  check("TJZ1 staat in het indienvenster", [...venster.querySelectorAll("[data-cat]")].some((x) => x.dataset.cat === "TJZ1"));
+  check("toetsmodus: enkel TJZ1 staat in het indienvenster",
+    [...new Set([...venster.querySelectorAll("[data-cat]")].map((x) => x.dataset.cat))].join(",") === "TJZ1");
   const voorT = inzS.getLastRow();
   [...venster.querySelectorAll("[data-cat]")].filter((x) => x.dataset.cat === "TJZ1").forEach((v) => { v.checked = true; v.dispatchEvent(new wS.Event("change")); });
   venster.querySelector("#btn-indienen-bevestig").click();
@@ -746,6 +748,7 @@ const vul = (sheet, rijNr, waarden) => waarden.forEach((w, i) => sheet.zet(rijNr
   dL.getElementById("vestiging-select").dispatchEvent(new domL.window.Event("change"));
   await wacht(60);
   check("LEU ziet TJZ1 niet (enkel open voor SKW)", !dL.querySelector('[data-page-cat="TJZ1"]'));
+  check("en LEU heeft gewoon het hele dossier", !!dL.querySelector('.nav-top-item[data-page-type="start"]') && !dL.body.classList.contains("toets-modus"));
 
   console.log("\n" + (fouten ? fouten + " FOUT(EN)" : "Alles in orde."));
   process.exit(fouten ? 1 : 0);
