@@ -711,6 +711,7 @@ const vul = (sheet, rijNr, waarden) => waarden.forEach((w, i) => sheet.zet(rijNr
   await wacht(30);
   check("acht blokken met elk hun document", dS.querySelectorAll('.opdracht-blok[id^="blok-TJZ1-"]').length === 8 &&
     dS.querySelectorAll('.toets-document img[src^="documenten/tjz1/TJZ1-"]').length === 8);
+  check("blokken heten DOC 1 … DOC 8, zonder uitlegkader", /^DOC 1/.test(dS.querySelector("#blok-TJZ1-01 .opdracht-titel").textContent) && !dS.querySelector(".toets-uitleg"));
   check("tussenkopjes Aankopen en Verkopen", [...dS.querySelectorAll(".toets-groep")].map((h) => h.textContent).join(",") === "Aankopen,Verkopen");
   check("geen T-rekeningen naast de toets", dS.getElementById("layout").classList.contains("op-toets"));
   const relT = dS.querySelector('select.relatie-select[data-scope="TJZ1-05"]');

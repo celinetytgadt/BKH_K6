@@ -1128,7 +1128,7 @@
     var html = '<details class="paneel opdracht-blok" id="blok-' + escapeAttr(ref) + '" data-doc-sleutel="' + escapeAttr(sleutel) + '"' + (open ? " open" : "") + ">";
     html += '<summary class="opdracht-kop">' +
       // Eén regel: AK01 · Uitgeverij Lannoo NV · 📖 p. 226-A
-      '<span class="opdracht-titel"><strong>' + escapeAttr(ref) + "</strong>" +
+      '<span class="opdracht-titel"><strong>' + escapeAttr(def.toets && def.navLabel ? def.navLabel : ref) + "</strong>" +
       " · " + escapeAttr(def.kop || def.titel) +
       (def.handboek ? ' · <span class="opdracht-handboek">📖 ' + escapeAttr(def.handboek) + "</span>" : "") + "</span>" +
       '<span class="opdracht-status ' + st.klasse + '">' + escapeAttr(st.tekst) + "</span>" +
