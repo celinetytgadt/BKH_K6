@@ -750,6 +750,51 @@ const vul = (sheet, rijNr, waarden) => waarden.forEach((w, i) => sheet.zet(rijNr
   check("LEU ziet TJZ1 niet (enkel open voor SKW)", !dL.querySelector('[data-page-cat="TJZ1"]'));
   check("en LEU heeft gewoon het hele dossier", !!dL.querySelector('.nav-top-item[data-page-type="start"]') && !dL.body.classList.contains("toets-modus"));
 
+  console.log("\n16. Toets TJZ1 zichtbaar: bekijken mag, invullen en indienen niet; daarna terug open");
+  const zetToetsen = (waarde) => JSON.parse(omgeving.doPost({ postData: { contents: JSON.stringify({
+    sleutel: "TEST", vestiging: "SKW", actie: "beheerBewaren", expertcode: "codeSKW", instellingen: { toetsen: waarde },
+  }) } }).tekst);
+  const zZ = zetToetsen("TJZ1:bekijken");
+  check("Beheer bewaart TJZ1:bekijken", zZ.ok && sheets["Instellingen SKW"].rijen.some((r) => r[0] === "toetsen" && r[1] === "TJZ1:bekijken"), zZ);
+  const alsMila = async () => {
+    const dom = await start(APP);
+    const d = dom.window.document;
+    d.getElementById("vestiging-select").value = "SKW";
+    d.getElementById("vestiging-select").dispatchEvent(new dom.window.Event("change"));
+    await wacht(60);
+    d.getElementById("leerling-select").value = "Mila";
+    d.getElementById("leerling-code").value = codeMila;
+    d.getElementById("btn-aanmelden").click();
+    await wacht(150);
+    return dom.window;
+  };
+  const wZ = await alsMila(), dZ = wZ.document;
+  const navZ = dZ.querySelector('.nav-categorie-link[data-page-cat="TJZ1"]');
+  check("geen toetsmodus: het dossier blijft in het menu", !!navZ && !dZ.body.classList.contains("toets-modus") &&
+    !!dZ.querySelector('.nav-top-item[data-page-type="start"]'));
+  check("het menu zegt 'bekijken'", /bekijken/.test(navZ.textContent), navZ.textContent);
+  navZ.click();
+  await wacht(30);
+  check("de acht documenten zijn te zien", dZ.querySelectorAll('.toets-document img[src^="documenten/tjz1/TJZ1-"]').length === 8);
+  check("melding: bekijken, maar nog niet invullen",
+    /bekijken, maar nog niet invullen/.test((dZ.querySelector(".toets-alleen-lezen-melding") || {}).textContent || ""));
+  check("elk redeneerschema staat uit", dZ.querySelectorAll("fieldset.alleen-lezen[disabled]").length === 8);
+  const voorZ = JSON.stringify(wZ.APP.getState().boekingen["TJZ1-01"] || null);
+  const plusZ = dZ.querySelector('#blok-TJZ1-01 [data-role="rij-toevoegen"]');
+  if (plusZ) plusZ.dispatchEvent(new wZ.MouseEvent("click", { bubbles: true }));
+  await wacht(20);
+  check("een klik op '+ rij' doet niets", JSON.stringify(wZ.APP.getState().boekingen["TJZ1-01"] || null) === voorZ);
+  dZ.getElementById("btn-indienen").click();
+  await wacht(40);
+  const vZ = dZ.querySelector(".koppeling-overlay");
+  check("TJZ1 staat niet in het indienvenster", !!vZ && ![...vZ.querySelectorAll("[data-cat]")].some((x) => x.dataset.cat === "TJZ1"));
+  if (vZ) vZ.remove();
+  // Terug open: de toets is weer in te vullen.
+  zetToetsen("TJZ1");
+  const wO = await alsMila(), dO = wO.document;
+  check("terug open: toetsmodus en weer in te vullen", dO.body.classList.contains("toets-modus") &&
+    !dO.querySelector("fieldset.alleen-lezen") && !dO.querySelector(".toets-alleen-lezen-melding"));
+
   console.log("\n" + (fouten ? fouten + " FOUT(EN)" : "Alles in orde."));
   process.exit(fouten ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
