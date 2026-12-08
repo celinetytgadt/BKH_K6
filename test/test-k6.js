@@ -789,6 +789,14 @@ const vul = (sheet, rijNr, waarden) => waarden.forEach((w, i) => sheet.zet(rijNr
   const vZ = dZ.querySelector(".koppeling-overlay");
   check("TJZ1 staat niet in het indienvenster", !!vZ && ![...vZ.querySelectorAll("[data-cat]")].some((x) => x.dataset.cat === "TJZ1"));
   if (vZ) vZ.remove();
+  // Per leerling: Mila mag al invullen, de rest van SKW enkel bekijken.
+  zetToetsen("TJZ1:bekijken,TJZ1+Mila");
+  const wP = await alsMila();
+  check("Mila apart opengezet: toetsmodus en invulbaar", wP.document.body.classList.contains("toets-modus") &&
+    !wP.document.querySelector("fieldset.alleen-lezen"));
+  zetToetsen("TJZ1:bekijken,TJZ1+Iemand Anders");
+  const wP2 = await alsMila();
+  check("iemand anders apart opengezet: Mila kan nog enkel bekijken", !wP2.document.body.classList.contains("toets-modus"));
   // Terug open: de toets is weer in te vullen.
   zetToetsen("TJZ1");
   const wO = await alsMila(), dO = wO.document;
