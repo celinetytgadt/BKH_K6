@@ -157,22 +157,44 @@
   // de instellingen van de school er niet zijn, staat elke toets dicht.
   function openToetsen() {
     var w = window.INSTELLINGEN && window.INSTELLINGEN.toetsen;
-    return String(w || "").split(/[,;\s]+/).map(function (x) { return x.trim().toUpperCase(); }).filter(Boolean);
+    return String(w || "").split(/[,;]+/).map(function (x) { return x.trim().toUpperCase(); }).filter(Boolean);
   }
 
-  function toetsZichtbaar(t) {
-    return !!t && openToetsen().indexOf(String(t.naam).toUpperCase()) !== -1;
+  // De stand van een toets voor deze school: "dicht", "bekijken" of "open".
+  // "TJZ1" in de instelling = open, "TJZ1:bekijken" = enkel te bekijken: de
+  // leerling ziet de documenten en de opgave, maar kan nog niets invullen.
+  function toetsStand(t) {
+    if (!t) return "dicht";
+    var stand = "dicht";
+    var naam = String(t.naam).toUpperCase();
+    var ik = normaliseerNaam(state && state.student);
+    openToetsen().forEach(function (x) {
+      // "TJZ1+Mila": deze leerling mag de toets al invullen.
+      var plus = x.indexOf("+");
+      if (plus !== -1) {
+        if (x.slice(0, plus) === naam && ik && normaliseerNaam(x.slice(plus + 1)) === ik) stand = "open";
+        return;
+      }
+      var delen = x.split(":");
+      if (delen[0] !== naam || stand === "open") return;
+      stand = delen[1] === "BEKIJKEN" ? "bekijken" : "open";
+    });
+    return stand;
   }
+  function toetsZichtbaar(t) { return toetsStand(t) !== "dicht"; }
+  function toetsInvulbaar(t) { return toetsStand(t) === "open"; }
 
   // Staat er een toets open voor deze school, dan is de app in toetsmodus:
   // de leerling ziet enkel de toets (menu, pagina's en indienen). De rest
   // van het dossier komt terug zodra de vakexpert de toets dichtzet.
-  function toetsModus() { return TOETS_LIJST.some(toetsZichtbaar); }
+  // Een toets die enkel te bekijken is, zet de app niet in toetsmodus: ze
+  // staat dan gewoon onderaan in het menu, naast het dossier.
+  function toetsModus() { return TOETS_LIJST.some(toetsInvulbaar); }
   window.toetsModus = toetsModus;
 
   // Voor koppeling.js: welke toetsen mag deze leerling indienen?
   window.zichtbareToetsen = function () {
-    return TOETS_LIJST.filter(toetsZichtbaar).map(function (t) { return t.naam; });
+    return TOETS_LIJST.filter(toetsInvulbaar).map(function (t) { return t.naam; });
   };
 
   function storageKeyVoor(student) {
@@ -1142,7 +1164,11 @@
     html += '<div class="opdracht-inhoud">';
     html += htmlFeedbackBlok(ref);
     if (def.instructie) html += '<p class="opdracht-instructie">' + escapeAttr(def.instructie) + "</p>";
-    html += htmlRedeneerschema(ref);
+    // Een toets die enkel te bekijken is: alle velden en knoppen staan uit.
+    var alleenLezen = !!def.toets && !toetsInvulbaar(toetsMetNaam(def.toets));
+    html += alleenLezen
+      ? '<fieldset class="alleen-lezen" disabled>' + htmlRedeneerschema(ref) + "</fieldset>"
+      : htmlRedeneerschema(ref);
     // Een toets staat niet in het handboek: het document staat eronder.
     // Klik erop om het groot te openen.
     if (def.doc) {
@@ -1164,6 +1190,9 @@
     if (toets) {
       html += '<p class="pagina-subtitel">' + geboekt + " van de " + items.length + " geboekt.</p>";
       if (toets.uitleg) html += '<div class="toets-uitleg">' + escapeAttr(toets.uitleg) + "</div>";
+      if (!toetsInvulbaar(toets)) {
+        html += '<div class="toets-alleen-lezen-melding">Je kunt deze toets al bekijken, maar nog niet invullen of indienen.</div>';
+      }
       html += '<div class="opdracht-acties">' +
         '<button type="button" class="btn-secundair" data-role="alles-open" data-cat="' + escapeAttr(cat) + '">Alles openklappen</button> ' +
         '<button type="button" class="btn-secundair" data-role="alles-dicht" data-cat="' + escapeAttr(cat) + '">Alles dichtklappen</button>' +
@@ -2448,7 +2477,7 @@
       var actief = uiState.huidigePagina.type === "categorie" && uiState.huidigePagina.cat === t.naam;
       html += '<div class="nav-categorie">Toets</div>';
       html += '<div class="nav-categorie nav-categorie-link nav-toets' + (actief ? " actief" : "") + '" data-page-type="categorie" data-page-cat="' + escapeAttr(t.naam) + '">' +
-        "<span>" + escapeAttr(t.naam) + "</span>" +
+        "<span>" + escapeAttr(t.naam) + (toetsInvulbaar(t) ? "" : ' <span class="nav-toets-stand">bekijken</span>') + "</span>" +
         '<span class="nav-teller' + (geboekt === items.length ? " af" : "") + '">' + geboekt + "/" + items.length + "</span>" +
         htmlCategorieBolletje(items) + "</div>";
     });
@@ -2477,8 +2506,8 @@
     // elke andere pagina wordt de pagina van de toets.
     var modus = toetsModus();
     document.body.classList.toggle("toets-modus", modus);
-    if (modus && p.type !== "beheer" && !(p.type === "categorie" && toetsZichtbaar(toetsMetNaam(p.cat)))) {
-      p = uiState.huidigePagina = { type: "categorie", cat: TOETS_LIJST.filter(toetsZichtbaar)[0].naam };
+    if (modus && p.type !== "beheer" && !(p.type === "categorie" && toetsInvulbaar(toetsMetNaam(p.cat)))) {
+      p = uiState.huidigePagina = { type: "categorie", cat: TOETS_LIJST.filter(toetsInvulbaar)[0].naam };
     }
     var html = htmlMededeling();
     if (p.type === "start") html += renderStart();
@@ -2694,6 +2723,8 @@
     paginaEl.addEventListener("click", function (e) {
       var knop = e.target.closest ? e.target.closest("[data-role]") : null;
       if (!knop) return;
+      // Een toets die enkel te bekijken is: niets in het schema doet iets.
+      if (knop.closest(".alleen-lezen")) return;
       var role = knop.dataset.role;
 
       if (role === "controles-nagekeken") {
