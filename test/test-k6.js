@@ -777,7 +777,7 @@ const vul = (sheet, rijNr, waarden) => waarden.forEach((w, i) => sheet.zet(rijNr
   await wacht(30);
   check("de acht documenten zijn te zien", dZ.querySelectorAll('.toets-document img[src^="documenten/tjz1/TJZ1-"]').length === 8);
   check("melding: bekijken, maar nog niet invullen",
-    /bekijken, maar nog niet invullen/.test((dZ.querySelector(".toets-alleen-lezen-melding") || {}).textContent || ""));
+    /bekijken, maar niet aanpassen/.test((dZ.querySelector(".toets-alleen-lezen-melding") || {}).textContent || ""));
   check("elk redeneerschema staat uit", dZ.querySelectorAll("fieldset.alleen-lezen[disabled]").length === 8);
   const voorZ = JSON.stringify(wZ.APP.getState().boekingen["TJZ1-01"] || null);
   const plusZ = dZ.querySelector('#blok-TJZ1-01 [data-role="rij-toevoegen"]');
@@ -797,6 +797,26 @@ const vul = (sheet, rijNr, waarden) => waarden.forEach((w, i) => sheet.zet(rijNr
   zetToetsen("TJZ1:bekijken,TJZ1+Iemand Anders");
   const wP2 = await alsMila();
   check("iemand anders apart opengezet: Mila kan nog enkel bekijken", !wP2.document.body.classList.contains("toets-modus"));
+  // Remediëren: de klas maakt de toets nog, Mila verbetert ze naast haar dossier.
+  zetToetsen("TJZ1,TJZ1+Mila:remedieren");
+  const wRm = await alsMila(), dRm = wRm.document;
+  check("remediëren: geen toetsmodus, dossier en toets in het menu", !dRm.body.classList.contains("toets-modus") &&
+    !!dRm.querySelector('.nav-top-item[data-page-type="start"]') && /remediëren/.test(dRm.querySelector('.nav-categorie-link[data-page-cat="TJZ1"]').textContent));
+  dRm.querySelector('.nav-categorie-link[data-page-cat="TJZ1"]').click();
+  await wacht(30);
+  check("remediëren: de toets is aan te passen", !dRm.querySelector("fieldset.alleen-lezen") && !dRm.querySelector(".toets-alleen-lezen-melding"));
+  dRm.getElementById("btn-indienen").click();
+  await wacht(40);
+  const vRm = dRm.querySelector(".koppeling-overlay");
+  const catsRm = [...new Set([...vRm.querySelectorAll("[data-cat]")].map((x) => x.dataset.cat))];
+  check("remediëren: indienen met dossier én TJZ1", catsRm.indexOf("TJZ1") !== -1 && catsRm.indexOf("Aankopen") !== -1, catsRm);
+  vRm.remove();
+  zetToetsen("TJZ1,TJZ1+Mila:bekijken");
+  const wTb = await alsMila(), dTb = wTb.document;
+  dTb.querySelector('.nav-categorie-link[data-page-cat="TJZ1"]').click();
+  await wacht(30);
+  check("Mila op bekijken terwijl de klas maakt: dossier zichtbaar, toets niet aan te passen",
+    !dTb.body.classList.contains("toets-modus") && dTb.querySelectorAll("fieldset.alleen-lezen[disabled]").length === 8);
   // Terug open: de toets is weer in te vullen.
   zetToetsen("TJZ1");
   const wO = await alsMila(), dO = wO.document;
