@@ -168,6 +168,8 @@ function registreer(m) { alleMappen[m.id] = m; m.mappen.forEach(registreer); }
 
 const props = {};
 let laatsteAlert = "";
+const mails = [];          // wat het script via MailApp verstuurde
+let mailKapot = false;     // nagebootst: nog geen toestemming voor mail
 let antwoordPrompt = "";   // wat de "leerkracht" in een prompt tikt
 let antwoordKnop = "YES";  // welke knop ze in een ja/nee-venster kiest
 
@@ -200,6 +202,10 @@ const omgeving = {
   DriveApp: { getRootFolder: () => root, getFolderById: (id) => { registreer(root); if (!alleMappen[id]) throw new Error("weg"); return alleMappen[id]; } },
   MimeType: { PLAIN_TEXT: "text/plain" },
   Session: { getScriptTimeZone: () => "Europe/Brussels" },
+  MailApp: {
+    getRemainingDailyQuota: () => 100,
+    sendEmail: (m) => { if (mailKapot) throw new Error("Exception: You do not have permission to call MailApp.sendEmail"); mails.push(m); },
+  },
   Utilities: {
     formatDate: (d, tz, pat) => {
       const p = (n) => String(n).padStart(2, "0");
@@ -497,6 +503,22 @@ const vul = (sheet, rijNr, waarden) => waarden.forEach((w, i) => sheet.zet(rijNr
     taken: [{ categorie: "Aankopen", link: "https://classroom/skw-ak" }],
   }) } }).tekst);
   check("bewaren gelukt", opslaan.ok, opslaan);
+  // Mail bij indienen: adres per vestiging, enkel voor beheer, testmail.
+  const pBeheer = (x) => JSON.parse(omgeving.doPost({ postData: { contents: JSON.stringify(Object.assign({ sleutel: "TEST", vestiging: "SKW", expertcode: "codeSKW" }, x)) } }).tekst);
+  let rm = pBeheer({ actie: "beheerBewaren", instellingen: { meldingMail: "juf@school.be; fout juf@school.be" } });
+  check("mailadres bewaard en opgekuist", rm.ok && !("meldingMail" in rm.instellingen) &&
+    JSON.parse(omgeving.doGet({ parameter: { sleutel: "TEST", vestiging: "SKW", actie: "beheer", expertcode: "codeSKW" } }).tekst).meldingMail === "juf@school.be", rm);
+  check("mailadres niet zichtbaar voor leerlingen",
+    !/juf@/.test(omgeving.doGet({ parameter: { sleutel: "TEST", vestiging: "SKW", actie: "instellingen" } }).tekst));
+  rm = pBeheer({ actie: "beheerTestmail", expertcode: "fout", adres: "juf@school.be" });
+  check("testmail vraagt de expertcode", !rm.ok && mails.length === 0, rm);
+  rm = pBeheer({ actie: "beheerTestmail", adres: "juf@school.be" });
+  check("testmail vertrekt", rm.ok && mails.length === 1 && /Katelijne/.test(mails[0].subject), [rm, mails]);
+  mailKapot = true;
+  rm = pBeheer({ actie: "beheerTestmail", adres: "juf@school.be" });
+  check("testmail zonder toestemming: uitleg", !rm.ok && /toestemmingMail/.test(rm.uitleg), rm);
+  mailKapot = false;
+  mails.length = 0;
   const klasRijen = sheets.Klas.rijen.slice(1).filter((r) => r[1]);
   check("LEU en TW blijven staan", klasRijen.some((r) => r[0] === "LEU" && r[1] === "Lotte V.") && klasRijen.some((r) => r[0] === "TW" && r[1] === "Amal T."), klasRijen);
   check("Mila houdt haar code, Nora krijgt er een",
@@ -740,6 +762,10 @@ const vul = (sheet, rijNr, waarden) => waarden.forEach((w, i) => sheet.zet(rijNr
   const jaT = dS.querySelector('[data-role="bevestig-ja"]');
   if (jaT) { jaT.click(); await wacht(150); }
   const nieuwT = inzS.rijen.slice(voorT);
+  const mailT = mails[mails.length - 1];
+  check("mail bij indienen: Mila, Katelijne, enkel TJZ1", mailT && mailT.to === "juf@school.be" && /Mila \(Katelijne\)/.test(mailT.body) &&
+    /TJZ1 — \d+ verrichting/.test(mailT.body) && /Ingediend: Mila – TJZ1$/.test(mailT.subject), mailT);
+  check("geen mail bij indienen in andere vestigingen", mails.every((m) => /Katelijne/.test(m.body)), mails.map((m) => m.subject));
   check("ingediend in Inzendingen SKW met categorie TJZ1", nieuwT.some((r) => r[2] === "TJZ1" && r[3] === "TJZ1-08"), nieuwT.map((r) => r.slice(1, 4)));
   // Een andere school ziet de toets niet.
   const domL = await start(APP);
